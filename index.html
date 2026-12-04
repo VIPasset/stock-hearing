@@ -1412,15 +1412,17 @@ $('q').addEventListener('keydown',e=>{if(e.key==='Enter'&&cur.length){pick(cur[M
 $('sug').addEventListener('click',e=>{const d=e.target.closest('[data-i]');if(d)pick(cur[+d.dataset.i])});
 function pick(s){$('sug').style.display='none';$('q').value=s.n;show(s)}
 const col=x=>x==null?'var(--sub)':x>=70?'var(--good)':x>=45?'var(--mid)':'var(--bad)';
+const colR=p=>p==null?'var(--sub)':p<=20?'var(--good)':p<=50?'var(--mid)':'var(--bad)';
+const rk=(id,sc)=>topPct(CTX,id,sc);
 const pct=(id,sc)=>{const p=topPct(CTX,id,sc);return p==null?'–':'상위 '+p+'%'};
 function show(s){
  const v=s.all==null?['판단 유보','var(--sub)']:s.all>=70?['투자 적합','var(--good)']:s.all>=50?['조건부 검토','var(--mid)']:['부적합','var(--bad)'];
  let h='<div class="card"><div class="head"><div><h2 style="font-size:34px;line-height:1.25">'+esc(s.n)+' <span class="sub">'+esc(s.c)+'</span></h2><div class="chips"><span class="chip">'+(SECS[s.s]||'기타')+'</span><span class="chip">주가 '+(s.p||0).toLocaleString()+'원</span><span class="chip">시총 '+(s.m!=null?s.m.toLocaleString()+'억':'–')+'</span><span class="chip">PER '+f1(s.per)+'</span><span class="chip">PBR '+f1(s.pbr)+'</span><span class="chip">ROE '+f1(s.roe,'%')+'</span><span class="chip">배당 '+f1(s.dy,'%')+'</span></div></div>'+
  '</div>'+
- '<div class="grid">'+MASTERS.map(M=>{const e=s.ev[M.id];return'<a class="mini" href="#m-'+M.id+'" style="text-decoration:none;color:inherit"><span class="av">'+svg(ICON[M.id],26)+'</span><span class="sub">'+M.name+'</span><b style="color:'+col(e.score)+'">'+pct(M.id,e.score)+'</b><span class="sub">충족률 '+(e.score==null?'–':e.score+'%')+'</span></a>'}).join('')+'</div></div>';
+ '<div class="grid">'+MASTERS.map(M=>{const e=s.ev[M.id];return'<a class="mini" href="#m-'+M.id+'" style="text-decoration:none;color:inherit"><span class="av">'+svg(ICON[M.id],26)+'</span><span class="sub">'+M.name+'</span><b style="color:'+colR(rk(M.id,e.score))+'">'+pct(M.id,e.score)+'</b><span class="sub">충족률 '+(e.score==null?'–':e.score+'%')+'</span></a>'}).join('')+'</div></div>';
  MASTERS.forEach(M=>{const e=s.ev[M.id];
-  h+='<div class="card" id="m-'+M.id+'"><div class="mh"><div style="display:flex;gap:10px;align-items:center"><span class="av">'+svg(ICON[M.id],26)+'</span><div><h2>'+M.name+'</h2><div class="sub">'+M.tag+'</div></div></div><div><b style="font-size:22px;color:'+col(e.score)+'">'+pct(M.id,e.score)+'</b> <span class="sub">충족률 '+(e.score==null?'–':e.score+'%')+'</span></div></div>'+
-  '<div class="bar"><i style="width:'+(e.score||0)+'%;background:'+col(e.score)+'"></i></div>'+
+  h+='<div class="card" id="m-'+M.id+'"><div class="mh"><div style="display:flex;gap:10px;align-items:center"><span class="av">'+svg(ICON[M.id],26)+'</span><div><h2>'+M.name+'</h2><div class="sub">'+M.tag+'</div></div></div><div><b style="font-size:22px;color:'+colR(rk(M.id,e.score))+'">'+pct(M.id,e.score)+'</b> <span class="sub">충족률 '+(e.score==null?'–':e.score+'%')+'</span></div></div>'+
+  '<div class="bar"><i style="width:'+(rk(M.id,e.score)==null?0:Math.round((100-rk(M.id,e.score))*10)/10)+'%;background:'+colR(rk(M.id,e.score))+'"></i></div>'+
   '<div class="says">'+esc(comment(M,e))+'</div>'+
   '<div class="tw"><table><tr><th>판단 요건</th><th>기준</th><th class="r">실제값</th><th class="r">가중치</th><th class="r">충족도</th></tr>'+e.rows.map(r=>'<tr><td>'+r.k+'</td><td>'+esc(r.t)+'</td><td class="r">'+esc(r.v)+'</td><td class="r">'+r.w+'</td><td class="r" style="color:'+col(r.sc==null?null:r.sc*100)+'">'+(r.sc==null?'제외':Math.round(r.sc*100)+'%')+'</td></tr>').join('')+'</table></div></div>'});
  $('out').innerHTML=h;
