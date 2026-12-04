@@ -78,6 +78,8 @@ const num=x=>(x===''||x==null||isNaN(+x))?null:+x;
 function mk(a){return{c:a[0],n:String(a[1]).trim(),s:num(a[2]),p:num(a[3]),m:num(a[4]),per:num(a[5]),pbr:num(a[6]),roe:num(a[7]),dy:num(a[8]),de:num(a[9]),cr:num(a[10]),eg:num(a[11]),rg:num(a[12]),om:num(a[13]),po:num(a[14]),cd:num(a[15]),eve:num(a[16]),bb:num(a[17]),nc:num(a[18]),fy:num(a[19]),p3:num(a[20])}}
 // 선형 부분점수: full에서 1점, zero에서 0점
 function lin(v,full,zero){if(v==null)return null;if(full<zero){if(v<=full)return 1;if(v>=zero)return 0;return(zero-v)/(zero-full)}if(v>=full)return 1;if(v<=zero)return 0;return(v-zero)/(full-zero)}
+// 구간 점수: lo1~hi1에서 만점, lo0 이하·hi0 이상에서 0점
+function band(v,lo0,lo1,hi1,hi0){if(v==null)return null;if(v<=lo0||v>=hi0)return 0;if(v<lo1)return(v-lo0)/(lo1-lo0);if(v<=hi1)return 1;return(hi0-v)/(hi0-hi1)}
 const f1=(v,u='')=>v==null?'–':(Math.round(v*10)/10).toLocaleString('ko-KR')+u;
 const loss=s=>s.per==null&&s.roe!=null&&s.roe<0;
 function perC(s,full,zero){if(loss(s))return{v:'적자',sc:0};return{v:f1(s.per,'배'),sc:s.per==null?null:lin(s.per,full,zero)}}
@@ -99,13 +101,13 @@ const MASTERS=[
  {k:'ROE',t:'15% 이상',w:3,f:s=>({v:f1(s.roe,'%'),sc:lin(s.roe,15,5)})},
  {k:'영업이익률',t:'15% 이상',w:2,f:s=>({v:f1(s.om,'%'),sc:lin(s.om,15,5)})},
  {k:'부채비율',t:'50% 이하',w:2,f:s=>nf(s)?{v:'금융업 제외',sc:null}:{v:f1(s.de,'%'),sc:lin(s.de,50,150)}},
- {k:'EPS 성장률',t:'10% 이상',w:1,f:s=>({v:f1(s.eg,'%'),sc:lin(s.eg,10,0)})},
+ {k:'꾸준한 이익 성장',t:'EPS 성장률 5~40% (급등락이 없을 것)',w:2,f:s=>({v:f1(s.eg,'%'),sc:band(s.eg,-10,5,40,120)})},
  {k:'PER(적정가)',t:'20배 이하',w:1,f:s=>perC(s,20,35)},
  {k:'배당 지속',t:'5년 이상 연속',w:1,f:s=>({v:f1(s.cd,'년'),sc:lin(s.cd,5,0)})}]},
 {id:'lynch',name:'피터 린치',tag:'성장 대비 가격(PEG) · 아는 기업',crit:[
- {k:'PEG',t:'1.0 이하',w:3,f:s=>{if(loss(s))return{v:'적자',sc:0};if(s.per==null||s.eg==null)return{v:'–',sc:null};if(s.eg<=0)return{v:'역성장',sc:0};const x=s.per/Math.min(s.eg,50);return{v:f1(x),sc:lin(x,1,2)}}},
- {k:'(성장률+배당)/PER',t:'2배 이상',w:2,f:s=>{const r=trr(s,50);return{v:r.v,sc:r.x==null?(loss(s)?0:null):lin(r.x,2,1)}}},
- {k:'EPS 성장률',t:'15% 이상',w:1,f:s=>({v:f1(s.eg,'%'),sc:lin(s.eg,15,0)})},
+ {k:'PEG',t:'1.0 이하',w:3,f:s=>{if(loss(s))return{v:'적자',sc:0};if(s.per==null||s.eg==null)return{v:'–',sc:null};if(s.eg<=0)return{v:'역성장',sc:0};const x=s.per/Math.min(s.eg,30);return{v:f1(x),sc:lin(x,1,2)}}},
+ {k:'(성장률+배당)/PER',t:'2배 이상',w:2,f:s=>{const r=trr(s,30);return{v:r.v,sc:r.x==null?(loss(s)?0:null):lin(r.x,2,1)}}},
+ {k:'지속 가능한 성장',t:'EPS 성장률 15~50% (일시적 급증은 감점)',w:2,f:s=>({v:f1(s.eg,'%'),sc:band(s.eg,0,15,50,150)})},
  {k:'매출 성장률',t:'10% 이상',w:1,f:s=>({v:f1(s.rg,'%'),sc:lin(s.rg,10,0)})},
  {k:'부채비율',t:'80% 이하',w:1,f:s=>nf(s)?{v:'금융업 제외',sc:null}:{v:f1(s.de,'%'),sc:lin(s.de,80,200)}}]},
 {id:'neff',name:'존 네프',tag:'저PER · 총수익률',crit:[
