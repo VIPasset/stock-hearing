@@ -84,6 +84,8 @@ function perC(s,full,zero){if(loss(s))return{v:'적자',sc:0};return{v:f1(s.per,
 const capG=(s,cap)=>s.eg==null?null:Math.max(Math.min(s.eg,cap),-cap);
 function trr(s,cap){if(loss(s))return{v:'적자',sc:null,x:0};if(s.per==null||s.per<=0||s.eg==null)return{v:'–',x:null};const x=(capG(s,cap)+(s.dy||0))/s.per;return{v:f1(x,'배'),x}}
 const nf=s=>s.s===FIN;
+// 여러 경로 중 점수가 가장 높은 경로와 그 지표만 표시
+function best(a){let r=null;for(const [sc,v] of a){if(sc==null)continue;if(r==null||sc>r.sc)r={sc,v}}return r||{sc:null,v:'–'}}
 const MASTERS=[
 {id:'graham',name:'벤저민 그레이엄',tag:'안전마진 · 방어적 투자자',crit:[
  {k:'PER',t:'15배 이하',w:2,f:(s)=>perC(s,15,25)},
@@ -112,12 +114,12 @@ const MASTERS=[
  {k:'배당수익률',t:'3% 이상',w:2,f:s=>({v:f1(s.dy,'%'),sc:lin(s.dy,3,0)})},
  {k:'EPS 성장률',t:'7% 이상',w:1,f:s=>({v:f1(s.eg,'%'),sc:lin(s.eg,7,0)})},
  {k:'ROE',t:'10% 이상',w:1,f:s=>({v:f1(s.roe,'%'),sc:lin(s.roe,10,3)})}]},
-{id:'kim',name:'김민국',tag:'저평가 · 현금창출력 · 환원여력',crit:[
- {k:'저평가',t:'PER÷ROE 0.5 이하, EV/EBITDA 5배 이하, 순현금이 시총 이상 중 하나',w:3,f:s=>{const g=(s.per!=null&&s.roe!=null&&s.roe>0)?s.per/s.roe:null;const a=loss(s)?0:lin(g,0.5,0.8),e=(s.eve==null||s.eve<=0)?null:lin(s.eve,5,6),n=nf(s)?null:lin(s.nc,100,50);const xs=[a,e,n].filter(x=>x!=null);return{v:'PER÷ROE '+(loss(s)?'적자':(g==null?'–':(Math.round(g*100)/100)))+' · EV/EBITDA '+f1(s.eve,'배'),sc:xs.length?Math.max(...xs):null}}},
- {k:'현금창출력',t:'FCF 수익률 15% 이상, ROE 13% 이상, 영업이익률 12% 이상 중 하나',w:3,f:s=>{const xs=[lin(s.fy,15,6),lin(s.roe,13,6),lin(s.om,12,6)].filter(x=>x!=null);return{v:'FCF 수익률 '+f1(s.fy,'%')+' · ROE '+f1(s.roe,'%')+' · 영업이익률 '+f1(s.om,'%'),sc:xs.length?Math.max(...xs):null}}},
- {k:'주주환원 또는 환원여력',t:'주주환원율(배당+자사주, 최근 1년) 30% 이상, 또는 순현금이 시총의 60% 이상. 저PBR·저부채·낮은 배당성향은 최대 85% 인정',w:3,f:s=>{const sr=(s.per!=null&&s.per>0&&(s.dy!=null||s.bb!=null))?((s.dy||0)+Math.max(s.bb||0,0))*s.per:null;const r=loss(s)?0:lin(sr,30,10);const n=nf(s)?null:lin(s.nc,60,20);const ys=[lin(s.pbr,1,2),nf(s)?null:lin(s.de,50,150),s.po==null?null:lin(s.po,30,80)].filter(x=>x!=null);const g=ys.length?ys.reduce((p,q)=>p+q,0)/ys.length*0.85:null;const xs=[r,n,g].filter(x=>x!=null);return{v:'주주환원율 '+(loss(s)?'적자':f1(sr,'%'))+' · 3년 누적 배당성향 '+f1(s.p3,'%')+' · 순현금÷시총 '+(nf(s)?'금융업 제외':f1(s.nc,'%')),sc:xs.length?Math.max(...xs):null}}},
- {k:'재무안정성(부채비율)',t:'100% 이하',w:1,f:s=>nf(s)?{v:'금융업 제외',sc:null}:{v:f1(s.de,'%'),sc:lin(s.de,100,200)}},
- {k:'투자 가능 규모',t:'시가총액 4,000억원 이상',w:2,f:s=>({v:s.m==null?'–':s.m.toLocaleString('ko-KR')+'억',sc:lin(s.m,4000,1000)})}]}
+{id:'kim',name:'김민국',tag:'저평가 · 현금창출력 · 주주환원',crit:[
+ {k:'저평가',t:'이익·현금흐름·순현금에 비해 주가가 쌀 것',w:3,f:s=>{const g=(s.per!=null&&s.roe!=null&&s.roe>0)?s.per/s.roe:null;return best([[loss(s)?0:lin(g,0.5,0.8),loss(s)?'적자':'PER÷ROE '+(g==null?'–':Math.round(g*100)/100)],[(s.eve==null||s.eve<=0)?null:lin(s.eve,5,6),'EV/EBITDA '+f1(s.eve,'배')],[nf(s)?null:lin(s.nc,100,50),'순현금÷시총 '+f1(s.nc,'%')]])}},
+ {k:'현금창출력',t:'FCF 수익률·ROE·영업이익률 중 하나가 우수할 것',w:3,f:s=>best([[lin(s.fy,15,6),'FCF 수익률 '+f1(s.fy,'%')],[lin(s.roe,13,6),'ROE '+f1(s.roe,'%')],[lin(s.om,12,6),'영업이익률 '+f1(s.om,'%')]])},
+ {k:'주주환원',t:'주주환원율 30% 이상, 또는 환원 여력이 충분할 것',w:3,f:s=>{const sr=(s.per!=null&&s.per>0&&(s.dy!=null||s.bb!=null))?((s.dy||0)+Math.max(s.bb||0,0))*s.per:null;const ys=[lin(s.pbr,1,2),nf(s)?null:lin(s.de,50,150),s.po==null?null:lin(s.po,30,80)].filter(x=>x!=null);const g=ys.length?ys.reduce((p,q)=>p+q,0)/ys.length*0.85:null;return best([[loss(s)?0:lin(sr,30,10),loss(s)?'적자':'주주환원율 '+f1(sr,'%')+(s.p3==null?'':' (3년 배당성향 '+f1(s.p3,'%')+')')],[nf(s)?null:lin(s.nc,60,20),'순현금÷시총 '+f1(s.nc,'%')],[g,'환원 여력(저PBR·저부채)']])}},
+ {k:'재무안정성',t:'순현금 상태일 것(순현금÷시총 0% 이상)',w:1,f:s=>nf(s)?{v:'금융업 제외',sc:null}:{v:'순현금÷시총 '+f1(s.nc,'%'),sc:lin(s.nc,0,-50)}},
+ {k:'투자 가능 규모',t:'시가총액 3,000억원 이상',w:2,f:s=>({v:s.m==null?'–':s.m.toLocaleString('ko-KR')+'억',sc:lin(s.m,3000,1000)})}]}
 ];
 function evalMaster(M,s,ctx){let tw=0,aw=0,sum=0;const rows=M.crit.map(c=>{const r=c.f(s,ctx);tw+=c.w;if(r.sc!=null){aw+=c.w;sum+=c.w*r.sc}return{k:c.k,t:typeof c.t==='function'?c.t(ctx):c.t,w:c.w,v:r.v,sc:r.sc}});return{rows,score:aw/tw>=0.5?Math.round(sum/aw*1000)/10:null}}
 function build(list){
