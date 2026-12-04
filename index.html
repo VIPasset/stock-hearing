@@ -29,6 +29,8 @@ h1{font-size:24px;margin:8px 0 2px}h2{font-size:17px;margin:0}
 @media (max-width:720px){.grid{grid-template-columns:repeat(2,1fr)}}
 .mini{border:1px solid var(--line);border-radius:10px;padding:10px;text-align:center;cursor:pointer;background:var(--card)}
 .mini b{display:block;font-size:22px}
+.av{display:inline-flex;align-items:center;justify-content:center;width:44px;height:44px;border-radius:50%;background:var(--chip);color:var(--acc);flex:none}
+.mini .av{display:flex;margin:0 auto 4px}
 .bar{height:8px;background:var(--chip);border-radius:6px;overflow:hidden;margin:6px 0}
 .bar i{display:block;height:100%}
 .mh{display:flex;justify-content:space-between;align-items:baseline;gap:10px;flex-wrap:wrap}
@@ -52,7 +54,7 @@ th{color:var(--sub);font-weight:500}td.r,th.r{text-align:right}
 <div id="out"></div>
 <div class="foot">
 ※ 각 대가의 코멘트는 공개된 투자 철학을 바탕으로 규칙에 따라 생성한 <b>가상 코멘트</b>이며 실제 인물의 발언이 아닙니다. 기준 수치는 저서·서한 등에 알려진 원칙을 단순화한 것이고, 김민국 대표 기준은 "저평가 우량주 + 주주관여 + 네프 준용"이라는 과제 설정에 따른 임의 구성입니다.<br>
-※ 데이터: TradingView 스크리너(지연 시세, TTM·최근 분기 기준). 단년 성장률 등 지표 한계가 있으며 투자 권유가 아닙니다. 학습용 과제물입니다.
+※ 데이터: TradingView 스크리너(지연 시세, TTM·최근 분기 기준). 단년 성장률 등 지표 한계가 있으며 투자 권유가 아닙니다. 본 페이지는 개인 학습용 과제물이며, 특정 회사의 공식 견해가 아닙니다.
 </div>
 </div>
 <script>
@@ -1360,6 +1362,12 @@ const SNAP=`005930|삼성전자|6|188800|12502512|5.9|2.03|42.3|0.9|3|3.1|558|88
 0007C0|아크릴|17|12890|1004||2.51||0|13|7.2|||-12|0|0
 067900|와이엔텍|18|5600|1003|5.1|0.28|5.6|1.8|28|2.1|-30|9|16|0|4`;
 let LIST=[],CTX=null;
+const svg=(d,sz)=>'<svg class="ico" width="'+sz+'" height="'+sz+'" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+d+'</svg>';
+const ICON={graham:'<path d="M12 2l8 3v6c0 5-3.4 9.3-8 11-4.6-1.7-8-6-8-11V5z"/><path d="M9 12l2 2 4-4"/>',
+buffett:'<path d="M4 21V8h2V5h2v3h3V5h2v3h3V5h2v3h2v13z"/><path d="M10 21v-5a2 2 0 014 0v5"/>',
+lynch:'<circle cx="10" cy="10" r="6"/><path d="M15 15l6 6"/><path d="M7.5 11.5l2-2 1.5 1.5 2-2.5"/>',
+neff:'<path d="M3 12V4h8l10 10-8 8z"/><circle cx="7.5" cy="7.5" r="1.3"/>',
+kim:'<path d="M3 5h12v8H8l-5 4z"/><path d="M18 9h3v8l-3-2h-6v-2"/>'};
 const $=id=>document.getElementById(id);
 const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 async function loadLive(){
@@ -1393,9 +1401,9 @@ function show(s){
  const v=s.all==null?['판단 유보','var(--sub)']:s.all>=70?['투자 적합','var(--good)']:s.all>=50?['조건부 검토','var(--mid)']:['부적합','var(--bad)'];
  let h='<div class="card"><div class="head"><div><h2>'+esc(s.n)+' <span class="sub">'+esc(s.c)+'</span></h2><div class="chips"><span class="chip">'+(SECS[s.s]||'기타')+'</span><span class="chip">주가 '+(s.p||0).toLocaleString()+'원</span><span class="chip">시총 '+(s.m!=null?s.m.toLocaleString()+'억':'–')+'</span><span class="chip">PER '+f1(s.per)+'</span><span class="chip">PBR '+f1(s.pbr)+'</span><span class="chip">ROE '+f1(s.roe,'%')+'</span><span class="chip">배당 '+f1(s.dy,'%')+'</span></div></div>'+
  '<div style="text-align:right"><div class="sub">청문회 종합 충족률</div><div class="big" style="color:'+col(s.all)+'">'+(s.all==null?'–':s.all+'%')+'</div><div style="margin-top:6px"><span class="verdict" style="background:'+v[1]+'">'+v[0]+'</span> <span class="sub">'+CTX.rank.all.length.toLocaleString()+'종목 중 '+pct('all',s.all)+'</span></div></div></div>'+
- '<div class="grid">'+MASTERS.map(M=>{const e=s.ev[M.id];return'<a class="mini" href="#m-'+M.id+'" style="text-decoration:none;color:inherit"><span class="sub">'+M.name+'</span><b style="color:'+col(e.score)+'">'+(e.score==null?'–':e.score+'%')+'</b><span class="sub">'+pct(M.id,e.score)+'</span></a>'}).join('')+'</div></div>';
+ '<div class="grid">'+MASTERS.map(M=>{const e=s.ev[M.id];return'<a class="mini" href="#m-'+M.id+'" style="text-decoration:none;color:inherit"><span class="av">'+svg(ICON[M.id],26)+'</span><span class="sub">'+M.name+'</span><b style="color:'+col(e.score)+'">'+(e.score==null?'–':e.score+'%')+'</b><span class="sub">'+pct(M.id,e.score)+'</span></a>'}).join('')+'</div></div>';
  MASTERS.forEach(M=>{const e=s.ev[M.id];
-  h+='<div class="card" id="m-'+M.id+'"><div class="mh"><div><h2>'+M.name+'</h2><div class="sub">'+M.tag+'</div></div><div><b style="font-size:22px;color:'+col(e.score)+'">'+(e.score==null?'–':e.score+'%')+'</b> <span class="sub">충족 · '+pct(M.id,e.score)+'</span></div></div>'+
+  h+='<div class="card" id="m-'+M.id+'"><div class="mh"><div style="display:flex;gap:10px;align-items:center"><span class="av">'+svg(ICON[M.id],26)+'</span><div><h2>'+M.name+'</h2><div class="sub">'+M.tag+'</div></div></div><div><b style="font-size:22px;color:'+col(e.score)+'">'+(e.score==null?'–':e.score+'%')+'</b> <span class="sub">충족 · '+pct(M.id,e.score)+'</span></div></div>'+
   '<div class="bar"><i style="width:'+(e.score||0)+'%;background:'+col(e.score)+'"></i></div>'+
   '<div class="says">'+esc(comment(M,e))+'</div>'+
   '<div class="tw"><table><tr><th>판단 요건</th><th>기준</th><th class="r">실제값</th><th class="r">가중치</th><th class="r">충족도</th></tr>'+e.rows.map(r=>'<tr><td>'+r.k+'</td><td>'+esc(r.t)+'</td><td class="r">'+esc(r.v)+'</td><td class="r">'+r.w+'</td><td class="r" style="color:'+col(r.sc==null?null:r.sc*100)+'">'+(r.sc==null?'제외':Math.round(r.sc*100)+'%')+'</td></tr>').join('')+'</table></div></div>'});
